@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  通知栏小图标：必须是单色（纯白）剪影，系统会按它自己的主题给颜色。
+  用彩色 mipmap（ic_launcher）当 smallIcon 在某些 ROM 上会被判无效 —— 通知不显示
+  或只剩一个灰块，是"后台明明响了却看不到"的常见原因之一。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2.5c-0.83,0 -1.5,0.67 -1.5,1.5v0.7C7.05,5.5 4.6,8.3 4.6,11.9v3.6L3,18.4v1.1h18v-1.1l-1.6,-2.9v-3.6c0,-3.6 -2.45,-6.4 -5.9,-7.2V4c0,-0.83 -0.67,-1.5 -1.5,-1.5zM12,22c1.24,0 2.25,-1.01 2.25,-2.25h-4.5C9.75,20.99 10.76,22 12,22z" />
+</vector>

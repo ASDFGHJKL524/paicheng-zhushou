@@ -1,0 +1,16 @@
+<!-- 排程助手 launcher mark (option E · 光圈): a hairline arc for the sweeping day,
+     a vermilion bead at the arc end, two tick marks at the centre. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#FDFCF8"/>
+      <stop offset="1" stop-color="#F1EEE4"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" fill="url(#paper)"/>
+  <path d="M54 26a28 28 0 1 1 -19.8 8.2" fill="none" stroke="#1A1B1E" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="34.2" cy="34.2" r="4.4" fill="#C9483A"/>
+  <line x1="54" y1="46" x2="54" y2="52" stroke="#1A1B1E" stroke-width="2" stroke-linecap="round"/>
+  <line x1="54" y1="56" x2="54" y2="62" stroke="#1A1B1E" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="54" cy="54" r="1.8" fill="#1A1B1E"/>
+</svg>

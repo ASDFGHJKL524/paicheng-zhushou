@@ -1,0 +1,32 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.vite/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# 内部文档（含个人信息，不随仓库发布）
+HANDOVER.md
+BUILD.md
+.bak/
+.tmp/
+docs/native/
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+*.log
+*.local
+.idea/
+.vscode/

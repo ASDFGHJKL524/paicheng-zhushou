@@ -1,0 +1,153 @@
+:root {
+  /* — palette: paper, ink, hairline, one accent — */
+  --paper: #fafaf8;
+  --card: #ffffff;
+  --ink: #17181a;
+  --ink-2: #5f6368;
+  --ink-3: #6e7277;
+  --line: #e8e8e4;
+  --accent: #2f6bff;
+  --accent-soft: #f0f4ff;
+  --now: #c9483a;
+  --now-ink: #b53a2c;
+  --load-low: #3f9e63;
+  --load-mid: #d99a2b;
+  --load-full: #c9483a;
+
+  /* — geometry — */
+  --r-block: 10px;
+  --r-card: 14px;
+  --r-pill: 999px;
+  --gutter: 48px;
+  --pad: 16px;
+  --slot: 7px; /* one five-minute slot */
+
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto,
+    'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Dark palette: same geometry and type, only the colours flip. Everything in the
+   app reads these variables, so no component needs to know a theme exists. */
+:root[data-theme='dark'] {
+  --paper: #141517;
+  --card: #1c1e21;
+  --ink: #f2f3f5;
+  --ink-2: #a9adb4;
+  --ink-3: #8b9097;
+  --line: #2b2e33;
+  --accent: #6f97ff;
+  --accent-soft: #232a3a;
+  --now: #e2685a;
+  --now-ink: #f08274;
+  --load-low: #4fb579;
+  --load-mid: #e0ad4a;
+  --load-full: #e2685a;
+}
+* {
+  box-sizing: border-box;
+}
+
+/* Nothing in this app is meant to be selected: a long press is a gesture, not
+   the start of a text selection. Only fields you can type into opt back in. */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* — 换天：新的一天从侧面盖上来 —
+   只有 App.svelte 换日期时才触发（View Transition）。旧页原地不动，新页带一条
+   投影滑入，所以是"覆盖"而不是两张一起平移。不支持的浏览器根本不会进入
+   view-transition 状态，这里等于没写。 */
+::view-transition-group(page) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 页头、背景这些东西不跟着搬，否则标题会和内容错位。 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+html[data-slide='fwd']::view-transition-old(page),
+html[data-slide='back']::view-transition-old(page) {
+  animation: none;
+  opacity: 1;
+}
+
+html[data-slide='fwd']::view-transition-new(page) {
+  animation: cover-in-right 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow: -10px 0 26px rgb(23 24 26 / 14%);
+}
+
+html[data-slide='back']::view-transition-new(page) {
+  animation: cover-in-left 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow: 10px 0 26px rgb(23 24 26 / 14%);
+}
+
+@keyframes cover-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes cover-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(page),
+  ::view-transition-old(page),
+  ::view-transition-new(page) {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

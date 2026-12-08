@@ -1,0 +1,272 @@
+<script lang="ts">
+  /**
+   * 表盘式时间选择器（拖指针转圈）。
+   *
+   * 两段：先转小时（一圈 24 格），松手自动进分（一圈 12 格、5 分钟一格）。
+   * 手指按下就跟着走 —— 不需要"先点数字再确认"，转到位松手就算选好；
+   * 中间的"14:30"实时跟着变，下面两个小按钮可以随时切回小时或直接跳分钟。
+   */
+  import { fmt } from './data';
+
+  type Props = {
+    title: string;
+    /** 分钟数（0–1439）。 */
+    value: number;
+    onPick: (value: number) => void;
+    onClose: () => void;
+  };
+
+  let { title, value, onPick, onClose }: Props = $props();
+
+  const C = 120; // 圆心
+  const R = 88; // 刻度环半径
+  const STEP = 5; // 分钟一格的粒度
+
+  let stage = $state<'h' | 'm'>('h');
+  let hour = $state(Math.min(23, Math.floor(value / 60)));
+  let minute = $state(Math.min(59, Math.round((value % 60) / STEP) * STEP) % 60);
+  let dragging = $state(false);
+  let svgEl = $state<SVGSVGElement | null>(null);
+
+  const total = $derived(hour * 60 + minute);
+
+  const hours = Array.from({ length: 24 }, (_, i) => i);
+  const minutes = Array.from({ length: 12 }, (_, i) => i * STEP);
+
+  /** 角度：0° 在正上方，顺时针为正。 */
+  const at = (deg: number, r = R) => {
+    const rad = (deg * Math.PI) / 180;
+    return { x: C + r * Math.sin(rad), y: C - r * Math.cos(rad) };
+  };
+
+  const hourDeg = (h: number) => h * 15;
+  const minuteDeg = (m: number) => m * 6;
+
+  const handDeg = $derived(stage === 'h' ? hourDeg(hour) : minuteDeg(minute));
+  const tip = $derived(at(handDeg));
+  const tipLabel = $derived(stage === 'h' ? String(hour) : String(minute).padStart(2, '0'));
+
+  function pickFromPoint(clientX: number, clientY: number) {
+    const el = svgEl;
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    const x = clientX - (box.left + box.width / 2);
+    const y = clientY - (box.top + box.height / 2);
+    if (Math.hypot(x, y) < 12) return; // 圆心附近不判角度
+    const deg = ((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360;
+    if (stage === 'h') hour = Math.round(deg / 15) % 24;
+    else minute = (Math.round(deg / 6) * STEP) % 60;
+  }
+
+  function down(e: PointerEvent) {
+    dragging = true;
+    (e.currentTarget as SVGSVGElement).setPointerCapture?.(e.pointerId);
+    pickFromPoint(e.clientX, e.clientY);
+  }
+
+  function move(e: PointerEvent) {
+    if (!dragging) return;
+    pickFromPoint(e.clientX, e.clientY);
+  }
+
+  function up() {
+    if (!dragging) return;
+    dragging = false;
+    // 小时转完自动进分钟：一步接一步，不用再点一次。
+    if (stage === 'h') stage = 'm';
+  }
+
+  function confirm() {
+    onPick(total);
+    onClose();
+  }
+</script>
+
+<div class="wrap">
+  <button class="scrim" aria-label="取消" onpointerdown={onClose}></button>
+  <div class="sheet">
+    <div class="head">
+      <span class="title">{title}</span>
+      <button class="done" onclick={confirm}>完成</button>
+    </div>
+
+    <div class="dial">
+      <div class="readout">{fmt(total)}</div>
+      <svg
+        bind:this={svgEl}
+        viewBox="0 0 240 240"
+        onpointerdown={down}
+        onpointermove={move}
+        onpointerup={up}
+        onpointercancel={up}
+        role="presentation"
+      >
+        <circle class="face" cx={C} cy={C} r={R + 22} />
+        <circle class="ring" cx={C} cy={C} r={R} />
+
+        {#if stage === 'h'}
+          {#each hours as h (h)}
+            {@const p = at(hourDeg(h))}
+            {#if h !== hour}
+              <text class="mark" x={p.x} y={p.y} text-anchor="middle" dominant-baseline="central">{h}</text>
+            {/if}
+          {/each}
+        {:else}
+          {#each minutes as m (m)}
+            {@const p = at(minuteDeg(m))}
+            {#if m !== minute}
+              <text class="mark" x={p.x} y={p.y} text-anchor="middle" dominant-baseline="central"
+                >{String(m).padStart(2, '0')}</text
+              >
+            {/if}
+          {/each}
+        {/if}
+
+        <line class="hand" x1={C} y1={C} x2={tip.x} y2={tip.y} />
+        <circle class="pivot" cx={C} cy={C} r="3.5" />
+        <circle class="tip" cx={tip.x} cy={tip.y} r="15" />
+        <text class="tip-label" x={tip.x} y={tip.y} text-anchor="middle" dominant-baseline="central"
+          >{tipLabel}</text
+        >
+      </svg>
+    </div>
+
+    <div class="chips">
+      <button class="chip" class:on={stage === 'h'} onclick={() => (stage = 'h')}>
+        {String(hour).padStart(2, '0')} 时
+      </button>
+      <button class="chip" class:on={stage === 'm'} onclick={() => (stage = 'm')}>
+        {String(minute).padStart(2, '0')} 分
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .wrap {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: rgb(23 24 26 / 32%);
+  }
+
+  .sheet {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    background: var(--card);
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 30px rgb(23 24 26 / 16%);
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+
+  .done {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .dial {
+    position: relative;
+    display: grid;
+    place-items: center;
+    margin: 6px auto 0;
+    width: 100%;
+    max-width: 300px;
+  }
+
+  .readout {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) translateY(-52px);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: var(--ink);
+    pointer-events: none;
+  }
+
+  svg {
+    width: 100%;
+    height: auto;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .face {
+    fill: var(--accent-soft);
+  }
+
+  .ring {
+    fill: none;
+    stroke: none;
+  }
+
+  .mark {
+    font-size: 12px;
+    fill: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hand {
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .pivot {
+    fill: var(--accent);
+  }
+
+  .tip {
+    fill: var(--accent);
+  }
+
+  .tip-label {
+    font-size: 13px;
+    font-weight: 600;
+    /* 底色永远是 accent（朱红），字就得永远是白，不能跟 --card 走 —— 深色
+       主题里 --card 是深色，压在朱红上会糊掉。 */
+    fill: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chips {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding-bottom: 4px;
+  }
+
+  .chip {
+    padding: 5px 12px;
+    font-size: 13px;
+    color: var(--ink-2);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+
+  .chip.on {
+    color: #fff;
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+</style>
