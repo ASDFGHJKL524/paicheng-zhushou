@@ -6,6 +6,8 @@
 - Svelte 5 + TypeScript + Vite 6，Capacitor 6 打包
 - 任务数据只存在本机（IndexedDB），不上传、不登录
 
+> **本项目仍在持续开发中**，功能和界面都可能变。
+
 <p align="center">
   <img src="docs/screens/1-timeline.png" width="24%" alt="时间轴" />
   <img src="docs/screens/2-editor.png" width="24%" alt="编辑任务" />
