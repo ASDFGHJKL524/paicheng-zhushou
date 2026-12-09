@@ -4,9 +4,11 @@
    *
    * 两段：先转小时（一圈 24 格），松手自动进分（一圈 12 格、5 分钟一格）。
    * 手指按下就跟着走 —— 不需要"先点数字再确认"，转到位松手就算选好；
-   * 中间的"14:30"实时跟着变，下面两个小按钮可以随时切回小时或直接跳分钟。
+   * 盘面上方的"14:30"实时跟着变，下面两个小按钮可以随时切回小时或直接跳分钟。
    */
+  import { untrack } from 'svelte';
   import { fmt } from './data';
+  import { degFromPoint, hourFromDeg, minuteFromDeg } from './dial';
 
   type Props = {
     title: string;
@@ -23,8 +25,8 @@
   const STEP = 5; // 分钟一格的粒度
 
   let stage = $state<'h' | 'm'>('h');
-  let hour = $state(Math.min(23, Math.floor(value / 60)));
-  let minute = $state(Math.min(59, Math.round((value % 60) / STEP) * STEP) % 60);
+  let hour = $state(untrack(() => Math.min(23, Math.floor(value / 60))));
+  let minute = $state(untrack(() => (Math.min(59, Math.round((value % 60) / STEP) * STEP) % 60)));
   let dragging = $state(false);
   let svgEl = $state<SVGSVGElement | null>(null);
 
@@ -53,9 +55,10 @@
     const x = clientX - (box.left + box.width / 2);
     const y = clientY - (box.top + box.height / 2);
     if (Math.hypot(x, y) < 12) return; // 圆心附近不判角度
-    const deg = ((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360;
-    if (stage === 'h') hour = Math.round(deg / 15) % 24;
-    else minute = (Math.round(deg / 6) * STEP) % 60;
+    const deg = degFromPoint(x, y);
+    // 分钟圈 12 个数字、一格 30° = 5 分钟：以前按 6°/格 算，指"05"会得到 25。
+    if (stage === 'h') hour = hourFromDeg(deg);
+    else minute = minuteFromDeg(deg);
   }
 
   function down(e: PointerEvent) {
@@ -90,8 +93,9 @@
       <button class="done" onclick={confirm}>完成</button>
     </div>
 
+    <div class="readout">{fmt(total)}</div>
+
     <div class="dial">
-      <div class="readout">{fmt(total)}</div>
       <svg
         bind:this={svgEl}
         viewBox="0 0 240 240"
@@ -186,19 +190,18 @@
     position: relative;
     display: grid;
     place-items: center;
-    margin: 6px auto 0;
+    margin: 2px auto 0;
     width: 100%;
     max-width: 300px;
   }
 
+  /* 读数在盘面上方：指针指到 12 点时不会从数字中间穿过去。 */
   .readout {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) translateY(-52px);
+    margin: 6px auto 0;
     font-size: 22px;
     font-weight: 600;
     letter-spacing: 0.5px;
+    text-align: center;
     color: var(--ink);
     pointer-events: none;
   }

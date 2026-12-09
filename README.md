@@ -82,8 +82,9 @@ src/
   views/Month.svelte    月历
   views/Stats.svelte    本周统计
   views/Settings.svelte 设置与诊断
-  lib/ClockDial.svelte  表盘选开始时间（24 小时圈）
-  lib/DurationDial.svelte 表盘选预估时长（一圈 1 小时）
+  lib/ClockDial.svelte  表盘选开始时间（24 小时圈，分钟圈 30° 一格）
+  lib/DurationDial.svelte 表盘选预估时长（角度=圈内分钟，拖过 12 点 ±1 小时，可直接输入）
+  lib/dial.ts           表盘的角度数学与时长解析（纯函数，可单测）
   lib/notify.ts         提醒排程（原生优先，插件兜底）
   lib/plan-notify.ts    纯排程计算（可单测）
   lib/reminder.ts       原生 Reminder 插件的前端封装
