@@ -28,10 +28,16 @@
     fmtClock,
   } from '../lib/settings.svelte';
   import { weatherStatus, resetLocation } from '../lib/weather.svelte';
+  import ScheduleSettings from '../lib/ScheduleSettings.svelte';
+  import HabitSettings from '../lib/HabitSettings.svelte';
 
   type Row = {
     label: string;
     value?: string;
+    /** 标签下面的解释行：长句放这里，不跟标签抢那一行的宽度。 */
+    sub?: string;
+    /** 值用危险色（比如"失败"），让出错这一行自己跳出来。 */
+    warn?: boolean;
     chevron?: boolean;
     danger?: boolean;
     action?:
@@ -48,7 +54,9 @@
       | 'workEnd'
       | 'remind'
       | 'test'
-      | 'adapt';
+      | 'adapt'
+      | 'schedule'
+      | 'habits';
   };
   type Group = { title: string; rows: Row[] };
 
@@ -58,6 +66,8 @@
   let perm = $state<'granted' | 'denied' | 'prompt' | 'unsupported'>('prompt');
   let exact = $state<'granted' | 'denied' | 'prompt' | 'unsupported'>('prompt');
   let fileInput = $state<HTMLInputElement | null>(null);
+  let scheduleOpen = $state(false);
+  let habitOpen = $state(false);
 
   type PickKind = 'lead' | 'est' | 'budget' | 'workStart' | 'workEnd' | 'theme' | 'font';
   let picker = $state<{
@@ -114,10 +124,34 @@
         },
         { label: '一天预算', value: fmtDur(settings.dayBudget), action: 'budget', chevron: true },
         {
-          label: '自动适应估时',
+          label: '自动估时',
           value: settings.autoAdapt ? '开' : '关',
           action: 'adapt',
           chevron: true,
+        },
+      ],
+    },
+    {
+      title: '习惯',
+      rows: [
+        {
+          label: '惯性任务',
+          value: settings.habits.length ? `${settings.habits.length} 条` : '未设置',
+          action: 'habits',
+          chevron: true,
+          sub: '设置固定要做的事，可按每周哪几天和是否跳过法定节假日，再批量加到日历；重复添加会自动跳过。',
+        },
+      ],
+    },
+    {
+      title: '课表',
+      rows: [
+        {
+          label: '课表同步',
+          value: settings.scheduleUrl ? '已保存链接' : '未设置',
+          action: 'schedule',
+          chevron: true,
+          sub: '粘贴微信分享链接；可在下面手动维护节次上下课时间，并按课程 id 幂等导入。',
         },
       ],
     },
@@ -134,12 +168,18 @@
           label: '数据来源',
           value:
             weatherStatus.state === 'ok'
-              ? 'Open-Meteo 实时'
+              ? 'Open-Meteo'
               : weatherStatus.state === 'loading'
                 ? '请求中…'
                 : weatherStatus.state === 'fail'
-                  ? `失败：${weatherStatus.reason}`.slice(0, 24)
+                  ? '失败'
                   : '未请求',
+          warn: weatherStatus.state === 'fail',
+          // 失败原因是一整句话，放在标签下面单独一行，别塞进右侧值里挤标签。
+          sub:
+            weatherStatus.state === 'fail'
+              ? `${weatherStatus.reason}（点「城市」重新定位）`
+              : undefined,
         },
       ],
     },
@@ -307,6 +347,8 @@
   }
 
   function run(row: Row) {
+    if (row.action === 'schedule') scheduleOpen = true;
+    if (row.action === 'habits') habitOpen = true;
     if (row.action === 'remind') void askNotify();
     if (row.action === 'diagnose') {
       void diagnose().then((text) => (note = text));
@@ -330,7 +372,9 @@
     }
     if (row.action === 'adapt') {
       setAutoAdapt(!settings.autoAdapt);
-      note = settings.autoAdapt ? '已开启：按实际用时自己调估时' : '已关闭：估时不再自动变';
+      note = settings.autoAdapt
+        ? '已开启：新任务按各自的标题和历史用时估时'
+        : '已关闭：新任务统一用上面的默认估时';
     }
     if (row.action === 'theme') {
       openPicker(
@@ -410,12 +454,19 @@
             class:actionable={!!r.action}
             onclick={() => run(r)}
           >
-            <span class="label">{r.label}</span>
-            {#if r.value}
-              <span class="value num">{r.value}</span>
-            {/if}
-            {#if r.chevron}
-              <span class="chev">›</span>
+            <!-- 第一行：标签 / 值 / 箭头。解释单独占下面一行，
+                 否则长句会把右侧的值挤成 "失…"。 -->
+            <span class="top">
+              <span class="label">{r.label}</span>
+              {#if r.value}
+                <span class="value num" class:warn={r.warn}>{r.value}</span>
+              {/if}
+              {#if r.chevron}
+                <span class="chev">›</span>
+              {/if}
+            </span>
+            {#if r.sub}
+              <span class="sub">{r.sub}</span>
             {/if}
           </button>
         {/each}
@@ -455,6 +506,9 @@
   hidden
 />
 
+<ScheduleSettings open={scheduleOpen} onClose={() => (scheduleOpen = false)} />
+<HabitSettings open={habitOpen} onClose={() => (habitOpen = false)} />
+
 <style>
   .scroll {
     flex: 1;
@@ -480,11 +534,12 @@
 
   .row {
     display: flex;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
     width: 100%;
     min-height: 46px;
-    padding: 0 14px;
+    padding: 11px 14px;
     text-align: left;
     border-bottom: 1px solid var(--line);
   }
@@ -498,33 +553,114 @@
   }
 
   .row.danger .label {
-    color: var(--now-ink);
+    color: var(--danger);
+  }
+
+  /* 标签 / 值 / 箭头这一行：值贴着右边，标签让位给省略号。 */
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
   }
 
   .label {
-    flex: none;
-    white-space: nowrap;
-    font-size: 14px;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: var(--t-body);
     color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 解释行：独占整行宽度，能完整折行，不和值抢地方。 */
+  .sub {
+    font-size: var(--t-sub);
+    line-height: 1.45;
+    color: var(--ink-3);
+  }
+
+  .value.warn {
+    color: var(--danger);
+    font-weight: 500;
   }
 
   .value {
-    margin-left: auto;
+    flex: none;
+    max-width: 56%;
     text-align: right;
-    font-size: 13px;
+    font-size: var(--t-sub);
     color: var(--ink-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .chev {
+    flex: none;
     color: var(--ink-3);
-    font-size: 16px;
+    font-size: var(--t-title);
     line-height: 1;
   }
 
   .note {
     margin: 12px 4px 0;
-    font-size: 12.5px;
+    font-size: var(--t-sub);
     line-height: 1.5;
     color: var(--ink-2);
+  }
+
+  /* ---------- 重塑：更松的呼吸、更轻的卡片 ---------- */
+  .scroll {
+    padding: 4px var(--pad) 32px;
+  }
+
+  h2 {
+    margin: 22px 0 8px;
+    padding-left: 4px;
+    font-size: var(--t-micro);
+    font-weight: 600;
+    color: var(--ink-3);
+    letter-spacing: 0.08em;
+  }
+
+  section:first-of-type h2 {
+    margin-top: 8px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .row {
+    min-height: 52px;
+    padding: 13px 16px;
+    gap: 4px;
+  }
+
+  .label {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .value {
+    font-size: var(--t-sub);
+    color: var(--ink-3);
+  }
+
+  .chev {
+    color: var(--ink-3);
+    font-size: 18px;
+    font-weight: 300;
+  }
+
+  .sub {
+    font-size: var(--t-sub);
+    line-height: 1.5;
+    color: var(--ink-3);
   }
 </style>

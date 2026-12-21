@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>重叠 × 效率指数 · 美术样张</title>
+<style>
+:root {
+  --paper: #fafaf8;
+  --card: #ffffff;
+  --ink: #17181a;
+  --ink-2: #5f6368;
+  --ink-3: #6e7277;
+  /* 刻度专用：ink-3 在纸白底上只有 3.94:1，低于 AA 的 4.5。
+     这一支单独加深到 5.9:1，不动 ink-3 本身，否则次要文字全跟着变黑。 */
+  --ink-tick: #5f6368;
+  --line: #e8e8e4;
+  --accent: #2f6bff;
+  --accent-soft: #f0f4ff;
+  --now: #c9483a;
+  --now-ink: #b53a2c;
+  --load-full: #c9483a;
+  --r-block: 10px;
+  --r-card: 14px;
+  --gutter: 48px;
+  --pad: 16px;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto,
+    'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); }
+.num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
+
+/* 字号只留六档：11 / 12 / 13 / 15 / 22 / 44 */
+.sheet { padding: 28px 20px 60px; }
+.sheet > h1 { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 8px; }
+.sheet > p.lede { font-size: 12px; color: var(--ink-3); margin: 0 0 24px; }
+.row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+.row + .row { margin-top: 44px; }
+.case { width: 340px; }
+.case > h2 { font-size: 13px; font-weight: 600; letter-spacing: .02em; margin: 0 0 4px; }
+.case > .tag { font-size: 12px; color: var(--ink-3); margin: 0 0 12px; }
+.badge {
+  display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+  /* accent 本色压在 accent-soft 上只有 4.09:1，够不上 AA；这一支单独加深。 */
+  font-size: 11px; font-weight: 500; color: #1b4fd0; background: var(--accent-soft);
+  vertical-align: 1px;
+}
+.phone {
+  position: relative; background: var(--card); border: 1px solid var(--line);
+  border-radius: 20px; overflow: hidden; height: 620px;
+  display: flex; flex-direction: column;
+}
+
+.hd { display: flex; align-items: baseline; gap: 8px; padding: 16px var(--pad) 8px; flex: none; }
+.hd .date { font-size: 15px; font-weight: 500; }
+.hd .wx { font-size: 12px; color: var(--ink-3); margin-left: auto; }
+
+.axis { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.axis .grid { position: relative; margin-left: var(--gutter); height: 100%; }
+.hour { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); }
+.hour .lb {
+  position: absolute; left: calc(var(--gutter) * -1); top: -8px;
+  width: 44px; text-align: right; font-size: 11px; color: var(--ink-tick);
+}
+
+.blk {
+  position: absolute; left: 0; right: 0;
+  padding: 4px 12px; background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--r-block);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.blk .head { display: flex; align-items: baseline; gap: 8px; width: 100%; min-width: 0; }
+.blk .when { font-size: 11px; color: var(--ink-tick); flex: none; }
+.blk .title {
+  font-size: 13px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.2;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* A：已完成块右缩，露出左边一条 */
+.vA .blk.done { right: 12px; opacity: .4; z-index: 1; }
+.vA .blk.done .title { text-decoration: line-through; }
+
+/* B：已完成块彻底被压住 */
+.vB .blk.done { opacity: .38; z-index: 1; }
+.vB .blk.done .title { text-decoration: line-through; }
+
+/* C：已完成块收窄成左边缘细条 */
+.vC .blk.done { right: calc(100% - 28px); opacity: .5; z-index: 1; padding: 4px 0; align-items: center; }
+.vC .blk.done .head { display: none; }
+.vC .blk.done::after {
+  content: ''; width: 3px; height: 100%; border-radius: 2px; background: var(--ink-3);
+}
+
+.blk.under::before {
+  content: ''; position: absolute; left: 0; top: 8px; bottom: 8px;
+  width: 2px; border-radius: 2px; background: var(--accent);
+}
+
+.now { position: absolute; left: 0; right: 0; height: 1.5px; background: var(--now); z-index: 4; }
+.now::before {
+  content: ''; position: absolute; left: -4px; top: -4px;
+  width: 8px; height: 8px; border-radius: 50%; background: var(--now);
+}
+
+.stats { flex: 1; padding: 16px var(--pad) 0; overflow: hidden; }
+.stats .big { font-size: 44px; font-weight: 500; letter-spacing: -0.035em; line-height: 1; }
+.stats .big small { font-size: 15px; font-weight: 400; letter-spacing: 0; margin-left: 2px; }
+.stats .sub { font-size: 12px; color: var(--ink-3); margin-top: 8px; }
+.stats .addr {
+  margin-top: 20px; padding: 12px 16px; border: 1px solid var(--line);
+  border-radius: var(--r-card); background: var(--card);
+}
+.stats .addr .r { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--ink-2); }
+.stats .addr .r + .r { margin-top: 8px; }
+.stats .addr .r .t { flex: 1; }
+.stats .addr .r .p { font-size: 12px; color: var(--ink); font-weight: 500; }
+.stats .addr .r .p.bad { color: var(--load-full); }
+.bars { display: flex; align-items: flex-end; gap: 12px; height: 120px; margin-top: 24px; }
+.bars .c { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; height: 100%; }
+.bars .b { position: relative; width: 16px; border-radius: 4px; background: #dcdedb; overflow: hidden; }
+.bars .b i { position: absolute; inset: 0; background: var(--accent); transform-origin: bottom; display: block; }
+.bars .l { font-size: 12px; color: var(--ink-tick); }
+
+.eff-head { display: flex; align-items: flex-end; gap: 12px; }
+.multi { display: flex; gap: 16px; margin-top: 16px; }
+.multi .m { flex: 1; }
+.multi .m .k { font-size: 11px; color: var(--ink-3); }
+.multi .m .v { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <h1>重叠 × 效率指数 · 美术样张</h1>
+  <p class="lede">左边是今天的轴，右边是统计页。每排三选一；带「建议」的是我推荐的那条，你可以否。</p>
+
+  <div class="row">
+
+    <div class="case">
+      <h2>A · 已完成块右缩 12px<span class="badge">建议</span></h2>
+      <p class="tag">新块压上来，左边露出一条已完成块的边</p>
+      <div class="phone vA">
+        <div class="hd"><span class="date">12月10日 周四</span><span class="wx">成都市 10°</span></div>
+        <div class="axis">
+          <div class="grid">
+            <div class="hour" style="top:0"><span class="lb">18:00</span></div>
+            <div class="hour" style="top:84px"><span class="lb">19:00</span></div>
+            <div class="hour" style="top:168px"><span class="lb">20:00</span></div>
+            <div class="hour" style="top:252px"><span class="lb">21:00</span></div>
+            <div class="hour" style="top:336px"><span class="lb">22:00</span></div>
+            <div class="hour" style="top:420px"><span class="lb">23:00</span></div>
+
+            <div class="blk done" style="top:42px;height:40px">
+              <span class="head"><span class="when">18:30–19:30</span><span class="title">洗澡洗衣服</span></span>
+            </div>
+            <div class="blk under" style="top:70px;height:60px;z-index:2">
+              <span class="head"><span class="when">18:50–19:50</span><span class="title">看电影</span></span>
+            </div>
+            <div class="blk" style="top:210px;height:40px">
+              <span class="head"><span class="when">20:30–21:00</span><span class="title">整理第一卷细纲</span></span>
+            </div>
+            <div class="now" style="top:75px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="case">
+      <h2>B · 已完成块彻底被压住</h2>
+      <p class="tag">只靠透明度区分，不露边</p>
+      <div class="phone vB">
+        <div class="hd"><span class="date">12月10日 周四</span><span class="wx">成都市 10°</span></div>
+        <div class="axis">
+          <div class="grid">
+            <div class="hour" style="top:0"><span class="lb">18:00</span></div>
+            <div class="hour" style="top:84px"><span class="lb">19:00</span></div>
+            <div class="hour" style="top:168px"><span class="lb">20:00</span></div>
+            <div class="hour" style="top:252px"><span class="lb">21:00</span></div>
+            <div class="hour" style="top:336px"><span class="lb">22:00</span></div>
+            <div class="hour" style="top:420px"><span class="lb">23:00</span></div>
+
+            <div class="blk done" style="top:42px;height:40px">
+              <span class="head"><span class="when">18:30–19:30</span><span class="title">洗澡洗衣服</span></span>
+            </div>
+            <div class="blk under" style="top:70px;height:60px;z-index:2">
+              <span class="head"><span class="when">18:50–19:50</span><span class="title">看电影</span></span>
+            </div>
+            <div class="blk" style="top:210px;height:40px">
+              <span class="head"><span class="when">20:30–21:00</span><span class="title">整理第一卷细纲</span></span>
+            </div>
+            <div class="now" style="top:75px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="case">
+      <h2>C · 已完成块收成左边缘细条</h2>
+      <p class="tag">留痕几乎不占宽，轴面最干净</p>
+      <div class="phone vC">
+        <div class="hd"><span class="date">12月10日 周四</span><span class="wx">成都市 10°</span></div>
+        <div class="axis">
+          <div class="grid">
+            <div class="hour" style="top:0"><span class="lb">18:00</span></div>
+            <div class="hour" style="top:84px"><span class="lb">19:00</span></div>
+            <div class="hour" style="top:168px"><span class="lb">20:00</span></div>
+            <div class="hour" style="top:252px"><span class="lb">21:00</span></div>
+            <div class="hour" style="top:336px"><span class="lb">22:00</span></div>
+            <div class="hour" style="top:420px"><span class="lb">23:00</span></div>
+
+            <div class="blk done" style="top:42px;height:40px">
+              <span class="head"><span class="when">18:30–19:30</span><span class="title">洗澡洗衣服</span></span>
+            </div>
+            <div class="blk under" style="top:70px;height:60px;z-index:2;left:28px">
+              <span class="head"><span class="when">18:50–19:50</span><span class="title">看电影</span></span>
+            </div>
+            <div class="blk" style="top:210px;height:40px">
+              <span class="head"><span class="when">20:30–21:00</span><span class="title">整理第一卷细纲</span></span>
+            </div>
+            <div class="now" style="top:75px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+
+    <div class="case">
+      <h2>1 · 顶部一个大数字<span class="badge">建议</span></h2>
+      <p class="tag">138%，下面一行拆解，再列每件的百分比</p>
+      <div class="phone">
+        <div class="hd"><span class="date">统计</span><span class="wx">本周</span></div>
+        <div class="stats">
+          <div class="eff-head">
+            <span class="big num">138<small>%</small></span>
+          </div>
+          <div class="sub num">效率 · 计划 4h30m ÷ 实际 3h15m</div>
+          <div class="addr">
+            <div class="r"><span class="t">站会</span><span class="p bad">60%</span></div>
+            <div class="r"><span class="t">写方案</span><span class="p">150%</span></div>
+            <div class="r"><span class="t">看电影</span><span class="p">250%</span></div>
+          </div>
+          <div class="bars">
+            <div class="c"><span class="b" style="height:52px"><i style="transform:scaleY(.6)"></i></span><span class="l">一</span></div>
+            <div class="c"><span class="b" style="height:68px"><i style="transform:scaleY(.8)"></i></span><span class="l">二</span></div>
+            <div class="c"><span class="b" style="height:88px"><i style="transform:scaleY(.5)"></i></span><span class="l">三</span></div>
+            <div class="c"><span class="b" style="height:100px"><i style="transform:scaleY(1)"></i></span><span class="l">四</span></div>
+            <div class="c"><span class="b" style="height:64px"><i style="transform:scaleY(.7)"></i></span><span class="l">五</span></div>
+            <div class="c"><span class="b" style="height:28px"><i style="transform:scaleY(.3)"></i></span><span class="l">六</span></div>
+            <div class="c"><span class="b" style="height:12px"><i style="transform:scaleY(.2)"></i></span><span class="l">日</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="case">
+      <h2>2 · 环 + 计划/实际并排</h2>
+      <p class="tag">环里放指数，环右放两个绝对值</p>
+      <div class="phone">
+        <div class="hd"><span class="date">统计</span><span class="wx">本周</span></div>
+        <div class="stats">
+          <div style="display:flex;align-items:center;gap:16px">
+            <svg width="104" height="104" viewBox="0 0 104 104" style="flex:none">
+              <circle cx="52" cy="52" r="44" fill="none" stroke="#e8e8e4" stroke-width="7"/>
+              <circle cx="52" cy="52" r="44" fill="none" stroke="#2f6bff" stroke-width="7"
+                      stroke-linecap="round" stroke-dasharray="276.5"
+                      stroke-dashoffset="69.1" transform="rotate(-90 52 52)"/>
+              <text x="52" y="50" text-anchor="middle" font-size="22" font-weight="500"
+                    fill="#17181a" font-family="inherit">138%</text>
+              <text x="52" y="68" text-anchor="middle" font-size="11" fill="#5f6368">效率</text>
+            </svg>
+            <div class="multi">
+              <div class="m"><div class="k">计划</div><div class="v num">4h30m</div></div>
+              <div class="m"><div class="k">实际</div><div class="v num">3h15m</div></div>
+            </div>
+          </div>
+          <div class="addr" style="margin-top:20px">
+            <div class="r"><span class="t">比计划快的</span><span class="p">3 件</span></div>
+            <div class="r"><span class="t">比计划慢的</span><span class="p bad">1 件</span></div>
+          </div>
+          <div class="bars">
+            <div class="c"><span class="b" style="height:52px"><i style="transform:scaleY(.6)"></i></span><span class="l">一</span></div>
+            <div class="c"><span class="b" style="height:68px"><i style="transform:scaleY(.8)"></i></span><span class="l">二</span></div>
+            <div class="c"><span class="b" style="height:88px"><i style="transform:scaleY(.5)"></i></span><span class="l">三</span></div>
+            <div class="c"><span class="b" style="height:100px"><i style="transform:scaleY(1)"></i></span><span class="l">四</span></div>
+            <div class="c"><span class="b" style="height:64px"><i style="transform:scaleY(.7)"></i></span><span class="l">五</span></div>
+            <div class="c"><span class="b" style="height:28px"><i style="transform:scaleY(.3)"></i></span><span class="l">六</span></div>
+            <div class="c"><span class="b" style="height:12px"><i style="transform:scaleY(.2)"></i></span><span class="l">日</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="case">
+      <h2>3 · 不给大数字，只在行尾</h2>
+      <p class="tag">每件已完成的任务右边一个百分比</p>
+      <div class="phone">
+        <div class="hd"><span class="date">统计</span><span class="wx">本周</span></div>
+        <div class="stats">
+          <div class="sub" style="margin-top:0;margin-bottom:16px">本周 12 件 · 平均效率 138%</div>
+          <div class="addr" style="margin-top:0">
+            <div class="r"><span class="t">站会</span><span class="p bad">60%</span></div>
+            <div class="r"><span class="t">写方案</span><span class="p">150%</span></div>
+            <div class="r"><span class="t">回邮件</span><span class="p">100%</span></div>
+            <div class="r"><span class="t">审合同</span><span class="p">133%</span></div>
+            <div class="r"><span class="t">接孩子</span><span class="p">100%</span></div>
+            <div class="r"><span class="t">看电影</span><span class="p">250%</span></div>
+            <div class="r"><span class="t">整理第一卷细纲</span><span class="p">175%</span></div>
+          </div>
+          <div class="bars">
+            <div class="c"><span class="b" style="height:52px"><i style="transform:scaleY(.6)"></i></span><span class="l">一</span></div>
+            <div class="c"><span class="b" style="height:68px"><i style="transform:scaleY(.8)"></i></span><span class="l">二</span></div>
+            <div class="c"><span class="b" style="height:88px"><i style="transform:scaleY(.5)"></i></span><span class="l">三</span></div>
+            <div class="c"><span class="b" style="height:100px"><i style="transform:scaleY(1)"></i></span><span class="l">四</span></div>
+            <div class="c"><span class="b" style="height:64px"><i style="transform:scaleY(.7)"></i></span><span class="l">五</span></div>
+            <div class="c"><span class="b" style="height:28px"><i style="transform:scaleY(.3)"></i></span><span class="l">六</span></div>
+            <div class="c"><span class="b" style="height:12px"><i style="transform:scaleY(.2)"></i></span><span class="l">日</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

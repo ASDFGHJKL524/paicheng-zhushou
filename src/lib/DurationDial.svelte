@@ -195,7 +195,7 @@
       </svg>
     </div>
 
-    <div class="note">拖过 12 点加减 1 小时 · 圆点是一小时 · 上面那个数可以直接打</div>
+    <div class="note">拖过 12 点 ±1 小时 · 数值可直接输入</div>
   </div>
 </div>
 
@@ -221,7 +221,7 @@
     margin: 0 auto;
     padding: 12px 16px max(12px, env(safe-area-inset-bottom));
     background: var(--card);
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
     box-shadow: 0 -8px 30px rgb(23 24 26 / 16%);
   }
 
@@ -229,13 +229,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 13px;
-    color: var(--ink-2);
+    padding: 2px 0 8px;
+    font-size: var(--t-title);
+    font-weight: 500;
+    color: var(--ink);
   }
 
   .done {
-    font-size: 13px;
-    font-weight: 600;
+    font-size: var(--t-body);
+    font-weight: 500;
     color: var(--accent);
   }
 
@@ -243,9 +245,10 @@
     position: relative;
     display: grid;
     place-items: center;
-    margin: 2px auto 0;
+    /* 去盘面后盘边留白成了唯一占地方的东西，收到 264 并把上方空隙压掉。 */
+    margin: 0 auto;
     width: 100%;
-    max-width: 300px;
+    max-width: 264px;
   }
 
   /* 读数搬到盘面上方：指针指到 12 点时不会再从数字中间穿过去。 */
@@ -255,8 +258,8 @@
     max-width: 220px;
     margin: 6px auto 0;
     padding: 2px 8px;
-    font-size: 22px;
-    font-weight: 600;
+    font-size: var(--t-num);
+    font-weight: 500;
     font-family: inherit;
     text-align: center;
     color: var(--ink);
@@ -289,7 +292,7 @@
   }
 
   .face {
-    fill: var(--accent-soft);
+    fill: none;
   }
 
   .mark {
@@ -317,17 +320,17 @@
   }
 
   .tip-label {
-    font-size: 13px;
-    font-weight: 600;
-    /* 底色永远是 accent（朱红），字就得永远是白，不能跟 --card 走。 */
-    fill: #fff;
+    font-size: var(--t-body);
+    font-weight: 500;
+    /* 底色是 accent，字用 --on-accent：浅色是白，深色 accent 提亮后自动换深墨。 */
+    fill: var(--on-accent);
     font-variant-numeric: tabular-nums;
   }
 
   .note {
     padding: 2px 0 6px;
     text-align: center;
-    font-size: 12px;
+    font-size: var(--t-sub);
     color: var(--ink-3);
   }
 </style>

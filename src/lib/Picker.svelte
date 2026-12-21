@@ -32,6 +32,13 @@
 
   let current = $state(value);
 
+  /**
+   * 滚轮高度跟选项数走：只有两项时（浅色/深色）留 220px 会空一大片。
+   * 行数 = 选项数 + 上下各一行留白，夹在 3–5 行之间。
+   */
+  const rows = $derived(Math.min(5, Math.max(3, options.length + 2)));
+  const wheelH = $derived(rows * ROW);
+
   function onScroll() {
     if (!listEl) return;
     const i = Math.round(listEl.scrollTop / ROW);
@@ -64,8 +71,9 @@
         role="listbox"
         aria-label={title}
         tabindex="-1"
+        style:height="{wheelH}px"
       >
-      <div class="space"></div>
+      <div class="space" style:height="{(wheelH - ROW) / 2}px"></div>
       {#each options as o (o.value)}
         <button
           class="opt"
@@ -78,7 +86,7 @@
           }}
         >{o.label}</button>
       {/each}
-        <div class="space"></div>
+        <div class="space" style:height="{(wheelH - ROW) / 2}px"></div>
       </div>
       <div class="band"></div>
     </div>
@@ -107,7 +115,7 @@
     max-width: 520px;
     margin: 0 auto;
     background: var(--card);
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
     padding-bottom: max(8px, env(safe-area-inset-bottom));
     box-shadow: 0 -8px 30px rgb(23 24 26 / 16%);
     animation: rise 170ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -117,20 +125,22 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 16px 6px;
-    font-size: 13px;
-    color: var(--ink-2);
+    padding: 10px var(--pad) 8px;
+    font-size: var(--t-title);
+    font-weight: 500;
+    color: var(--ink);
   }
 
   .done {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--accent);
+    font-size: var(--t-body);
+    font-weight: 500;
+    color: var(--accent-ink);
   }
 
   .wheel-wrap {
     position: relative;
-    height: 220px;
+    /* 高度由选项数算（见 rows / wheelH），不再写死 220px。 */
+    height: auto;
   }
 
   .wheel {
@@ -161,24 +171,27 @@
     width: 100%;
     height: 44px;
     scroll-snap-align: center;
-    font-size: 16px;
+    font-size: var(--t-title);
     color: var(--ink-3);
     transition: color 120ms ease;
   }
 
   .opt.on {
     color: var(--ink);
-    font-weight: 600;
+    font-weight: 500;
   }
 
+  /* 选中的那一行不再用强调色底 —— 滚轮里那一格是"位置"不是"按钮"，
+     浅蓝底会让整块弹层多一个色块。中性纸色 + 一根发丝线就够定位。 */
   .band {
     position: absolute;
     left: 12px;
     right: 12px;
     top: calc(50% - 22px);
     height: 44px;
-    border-radius: 10px;
-    background: var(--accent-soft);
+    border-radius: var(--r-input);
+    background: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--line);
     pointer-events: none;
   }
 

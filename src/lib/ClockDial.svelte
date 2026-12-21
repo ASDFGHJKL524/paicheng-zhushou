@@ -168,7 +168,7 @@
     margin: 0 auto;
     padding: 12px 16px max(12px, env(safe-area-inset-bottom));
     background: var(--card);
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
     box-shadow: 0 -8px 30px rgb(23 24 26 / 16%);
   }
 
@@ -176,13 +176,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 13px;
-    color: var(--ink-2);
+    padding: 2px 0 8px;
+    font-size: var(--t-title);
+    font-weight: 500;
+    color: var(--ink);
   }
 
   .done {
-    font-size: 13px;
-    font-weight: 600;
+    font-size: var(--t-body);
+    font-weight: 500;
     color: var(--accent);
   }
 
@@ -190,16 +192,18 @@
     position: relative;
     display: grid;
     place-items: center;
-    margin: 2px auto 0;
+    /* 盘面不填色之后，盘边留白就成了唯一"占地方"的东西：原来 300px 宽 + 2px 上边距，
+       读数和刻度环之间空出一大截。收到 264 并把上方留白压掉。 */
+    margin: 0 auto;
     width: 100%;
-    max-width: 300px;
+    max-width: 264px;
   }
 
   /* 读数在盘面上方：指针指到 12 点时不会从数字中间穿过去。 */
   .readout {
     margin: 6px auto 0;
-    font-size: 22px;
-    font-weight: 600;
+    font-size: var(--t-num);
+    font-weight: 500;
     letter-spacing: 0.5px;
     text-align: center;
     color: var(--ink);
@@ -213,8 +217,10 @@
     user-select: none;
   }
 
+  /* 盘面不填色：一整块淡蓝圆形是这张弹层里面积最大的色块，把刻度和指针都压下去了。
+     留白当盘面，刻度自己会围成圆。 */
   .face {
-    fill: var(--accent-soft);
+    fill: none;
   }
 
   .ring {
@@ -243,11 +249,10 @@
   }
 
   .tip-label {
-    font-size: 13px;
-    font-weight: 600;
-    /* 底色永远是 accent（朱红），字就得永远是白，不能跟 --card 走 —— 深色
-       主题里 --card 是深色，压在朱红上会糊掉。 */
-    fill: #fff;
+    font-size: var(--t-body);
+    font-weight: 500;
+    /* 底色是 accent，字用 --on-accent：浅色是白，深色 accent 提亮后自动换深墨。 */
+    fill: var(--on-accent);
     font-variant-numeric: tabular-nums;
   }
 
@@ -259,17 +264,19 @@
   }
 
   .chip {
-    padding: 5px 12px;
-    font-size: 13px;
-    color: var(--ink-2);
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: var(--t-body);
+    color: var(--ink-3);
+    background: transparent;
+    border: 0;
+    border-radius: var(--r-input);
   }
 
+  /* 选中的那一档用浅底 + 强调色文字，不再涂成整块实心蓝 —— 实心块在这张弹层里
+     和指针、tip 抢同一种强调色。 */
   .chip.on {
-    color: #fff;
-    background: var(--accent);
-    border-color: var(--accent);
+    color: var(--accent-ink);
+    background: var(--accent-soft);
+    font-weight: 500;
   }
 </style>

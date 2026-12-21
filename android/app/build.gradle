@@ -20,8 +20,8 @@ android {
         applicationId "io.github.asdfghjkl524.timekeeper"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2002000054
-        versionName "1.0.0.9"
+    versionCode 2002000096
+    versionName "1.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -33,6 +33,8 @@ android {
         release {
             // 沿用同一把钥匙：老版本能直接覆盖升级，不用卸载。
             signingConfig signingConfigs.debug
+            // 1.0.0.36 启用 R8/资源裁剪后真机一打开就闪退；.37 撤回混淆与裁剪，
+            // 保留按需分包/秒表合并等与原生壳无关的优化，先保证能正常启动。
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

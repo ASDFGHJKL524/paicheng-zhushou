@@ -5,10 +5,25 @@
  * placeholder. Kept in localStorage so the shape stays cheap to read on boot.
  */
 
+import { DEFAULT_PERIODS, sanitizePeriods, type PeriodGroup } from './schedule-core';
+
 const KEY = 'tk.settings.v2';
 
 export type Theme = 'light' | 'dark';
 export type FontScale = 'small' | 'std' | 'large';
+
+/** 惯性任务模板：每天固定要做的事；只存在本机设置里，批量写入时才生成真正任务。 */
+export type HabitTask = {
+  id: string;
+  title: string;
+  startMin: number;
+  estMin: number;
+  note?: string;
+  /** 每周哪几天加：1=周一 … 7=周日；老模板没有这个字段时按每天处理。 */
+  weekdays: number[];
+  /** 法定节假日（休）是否也加；false 时只跳过 holidayInfo.kind==='holiday' 的日期。 */
+  includeHolidays: boolean;
+};
 
 export type Settings = {
   defaultEst: number;
@@ -21,6 +36,14 @@ export type Settings = {
   workEnd: number;
   /** Learn from finished tasks instead of asking after every session. */
   autoAdapt: boolean;
+  /** 课表微信分享链接；只存本机 localStorage，不写死在代码里。 */
+  scheduleUrl: string;
+  /** 节次/固定时间段，可由用户在设置里手动改。 */
+  periods: PeriodGroup[];
+  /** 最近一次课表同步完成时间（ISO），用于 04:00/16:00 补同步判断。 */
+  lastScheduleSync: string;
+  /** 惯性任务：设置页维护，按日期范围批量加到每天。 */
+  habits: HabitTask[];
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -32,6 +55,10 @@ export const DEFAULT_SETTINGS: Settings = {
   workStart: 9 * 60,
   workEnd: 18 * 60,
   autoAdapt: true,
+  scheduleUrl: '',
+  periods: DEFAULT_PERIODS.map((p) => ({ ...p })),
+  lastScheduleSync: '',
+  habits: [],
 };
 
 export const settings = $state<Settings>({ ...DEFAULT_SETTINGS });
@@ -64,9 +91,37 @@ export function loadSettings(): void {
     }
     if (settings.workEnd <= settings.workStart) settings.workEnd = settings.workStart + 60;
     if (typeof p.autoAdapt === 'boolean') settings.autoAdapt = p.autoAdapt;
+    if (typeof p.scheduleUrl === 'string') settings.scheduleUrl = p.scheduleUrl;
+    settings.periods = sanitizePeriods(p.periods);
+    if (typeof p.lastScheduleSync === 'string') settings.lastScheduleSync = p.lastScheduleSync;
+    if (Array.isArray(p.habits)) settings.habits = sanitizeHabits(p.habits);
   } catch {
     // a corrupt key falls back to the defaults
   }
+}
+
+function sanitizeHabits(raw: unknown[]): HabitTask[] {
+  const out: HabitTask[] = [];
+  raw.forEach((v, i) => {
+    const h = v as Partial<HabitTask> | null;
+    if (!h || typeof h.title !== 'string' || !h.title.trim()) return;
+    const est = Math.max(5, Math.min(24 * 60, Math.round((Number(h.estMin) || 30) / 5) * 5));
+    const start = Math.max(0, Math.min(24 * 60 - est, Math.round((Number(h.startMin) || 0) / 5) * 5));
+    const title = h.title.trim().slice(0, 200);
+    const weekdays = Array.isArray(h.weekdays)
+      ? [...new Set(h.weekdays.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 7))].sort((a, b) => a - b)
+      : [1, 2, 3, 4, 5, 6, 7];
+    out.push({
+      id: typeof h.id === 'string' && h.id ? h.id : `habit-${Date.now()}-${i}`,
+      title,
+      startMin: start,
+      estMin: est,
+      weekdays: weekdays.length ? weekdays : [1, 2, 3, 4, 5, 6, 7],
+      includeHolidays: h.includeHolidays !== false,
+      ...(typeof h.note === 'string' && h.note.trim() ? { note: h.note.trim() } : {}),
+    });
+  });
+  return out;
 }
 
 function save(): void {
@@ -112,6 +167,33 @@ export function setWorkWindow(start: number, end: number): void {
 
 export function setAutoAdapt(on: boolean): void {
   settings.autoAdapt = on;
+  save();
+}
+
+export function setScheduleUrl(url: string): void {
+  settings.scheduleUrl = url.trim();
+  save();
+}
+
+export function setLastScheduleSync(iso: string): void {
+  settings.lastScheduleSync = iso;
+  save();
+}
+
+export function setHabits(list: HabitTask[]): void {
+  settings.habits = sanitizeHabits(list);
+  save();
+}
+
+export function setPeriodTime(id: string, field: 'startMin' | 'endMin', minutes: number): void {
+  const v = Math.max(0, Math.min(24 * 60, Math.round(minutes)));
+  settings.periods = settings.periods.map((p) => {
+    if (p.id !== id) return p;
+    const next = { ...p };
+    if (field === 'startMin') next.startMin = v;
+    else next.endMin = v;
+    return next;
+  });
   save();
 }
 

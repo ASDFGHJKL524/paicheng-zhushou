@@ -22,7 +22,9 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(ReminderPlugin.class);
+        registerPlugin(SystemBarsPlugin.class);
         super.onCreate(savedInstanceState);
+        SystemBarsPlugin.restoreSaved(this);
         ensureChannel();
         // 提醒完全交给系统闹钟，应用不需要后台常驻。
         askForBatteryExemption();

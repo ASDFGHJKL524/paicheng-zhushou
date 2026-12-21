@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   android: {
     // First launch paints before the WebView is measured; keep the same paper.
-    backgroundColor: '#FAFAF8',
+    backgroundColor: '#f2f5f9',
   },
 };
 

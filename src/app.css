@@ -1,22 +1,67 @@
 :root {
-  /* — palette: paper, ink, hairline, one accent — */
-  --paper: #fafaf8;
+  /* — palette: 瓷白 · 墨蓝 · 单一蓝 —
+     上一版把暖米纸、暖棕墨和冷电蓝放在一起，是两套温度，真机上显得拼。
+     现在全部中性色都带同一点蓝：纸面、线、底槽、完成底、墨色出自同一族；
+     蓝只给主操作和选中态（保存/完成、选中行、进行中竖条、柱子），别铺满。 */
+  --paper: #f2f5f9;
   --card: #ffffff;
-  --ink: #17181a;
-  --ink-2: #5f6368;
-  --ink-3: #6e7277;
-  --line: #e8e8e4;
-  --accent: #2f6bff;
-  --accent-soft: #f0f4ff;
-  --now: #c9483a;
-  --now-ink: #b53a2c;
-  --load-low: #3f9e63;
-  --load-mid: #d99a2b;
-  --load-full: #c9483a;
+  --ink: #161c24;
+  --ink-2: #4e5b6d;
+  --ink-3: #566170;
+  --line: #dfe6f0;
+  --accent: #2c5ce6;
+  /* 浅蓝底/纸面上的蓝字要更深一档，保证对比度留余量。 */
+  --accent-ink: #234bbd;
+  --accent-soft: #e6eefc;
+  /* 柱子的"未完成/剩余"底槽：只做占位，不抢读。 */
+  --bar-track: #e3e9f1;
+  /* 当前时刻与危险色统一成一支朱红：白字压在上面对比也够。 */
+  --now: #b93b32;
+  --now-ink: #b93b32;
+  --danger: #b93b32;
+  --danger-soft: #fbeae7;
+  --load-low: #3c8f6a;
+  --load-mid: #b9821e;
+  --load-full: #b93b32;
+  /* 月历忙闲五档：空闲=空心环，轻闲=青绿，适中=主蓝，较满=琥珀，超载=朱红。
+     “轻闲”原来是浅蓝，和“适中”的深蓝在 6px 小点上分不开；改用青绿拉开色相，
+     同时仍保持低负载=冷色、高负载=暖色的语义顺序。 */
+  /* 颜色只落在小圆点上，格子本身仍保持纸面安静。 */
+  --load-free: #9aabc0;
+  --load-light: #2f8f74;
+  --load-normal: var(--accent);
+  --load-busy: #b07616;
+  --load-over: var(--danger);
+  --wet: #3b6f9e;
+  /* 天气图标（Icon.svelte）语义色：云跟着墨色，雨用同族蓝，闪电一点琥珀只作语义点。 */
+  --wx-ink: #4e5b6d;
+  --wx-wet: #3b6f9e;
+  --wx-bolt: #a87318;
+  /* 深墨蓝大数字卡片（统计页）：随主题反转，不能直接用 --ink。 */
+  --hero-bg: #172130;
+  --hero-ink: #f5f8fd;
+  --hero-muted: rgb(226 236 250 / 64%);
+  --hero-track: rgb(240 245 255 / 16%);
+  --hero-fill: #8fb0ff;
+  --shadow-card: 0 1px 2px rgb(20 33 61 / 5%), 0 14px 32px -24px rgb(20 33 61 / 24%);
+  --on-accent: #ffffff;
+  /* 已完成任务的幽灵底：比纸面深一档的冷灰蓝，不再用描边大空框。 */
+  --done-surface: #e8edf4;
+
+  /* — 字号：全应用只用这几档，不再出现 10.5 / 11.5 / 12.5 这种半像素 —
+     hero 34 / num 22 / title 15 / body 13 / sub 12 / micro 11 */
+  --t-hero: 34px;
+  --t-num: 22px;
+  --t-title: 15px;
+  --t-body: 13px;
+  --t-sub: 12px;
+  --t-micro: 11px;
 
   /* — geometry — */
   --r-block: 10px;
+  --r-input: 12px;
   --r-card: 14px;
+  --r-sheet: 18px;
   --r-pill: 999px;
   --gutter: 48px;
   --pad: 16px;
@@ -29,6 +74,7 @@
   line-height: 1.45;
   color: var(--ink);
   background: var(--paper);
+  color-scheme: light;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -36,19 +82,40 @@
 /* Dark palette: same geometry and type, only the colours flip. Everything in the
    app reads these variables, so no component needs to know a theme exists. */
 :root[data-theme='dark'] {
-  --paper: #141517;
-  --card: #1c1e21;
-  --ink: #f2f3f5;
-  --ink-2: #a9adb4;
-  --ink-3: #8b9097;
-  --line: #2b2e33;
-  --accent: #6f97ff;
-  --accent-soft: #232a3a;
-  --now: #e2685a;
-  --now-ink: #f08274;
-  --load-low: #4fb579;
+  color-scheme: dark;
+  --paper: #0f151e;
+  --card: #18212d;
+  --ink: #edf3fa;
+  --ink-2: #aab8c9;
+  --ink-3: #93a3b6;
+  --line: #293544;
+  --accent: #86a9ff;
+  --accent-ink: #a9c1ff;
+  --accent-soft: #1c2b42;
+  --bar-track: #242f3d;
+  --now: #ff9a8b;
+  --now-ink: #ff9a8b;
+  --danger: #ff9a8b;
+  --danger-soft: #3b2427;
+  --load-low: #5fc295;
   --load-mid: #e0ad4a;
-  --load-full: #e2685a;
+  --load-full: #ff9a8b;
+  --load-free: #5b6d84;
+  --load-light: #5cc7a6;
+  --load-normal: var(--accent);
+  --load-busy: #e0ad4a;
+  --load-over: var(--danger);
+  --wx-ink: #aab8c9;
+  --wx-wet: #7fb4dd;
+  --wx-bolt: #e0ad4a;
+  --hero-bg: #1a2636;
+  --hero-ink: #f5f9ff;
+  --hero-muted: rgb(226 236 250 / 64%);
+  --hero-track: rgb(240 245 255 / 16%);
+  --hero-fill: #9db9ff;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 22%), 0 14px 32px -24px rgb(0 0 0 / 60%);
+  --on-accent: #0f151e;
+  --done-surface: #202b39;
 }
 * {
   box-sizing: border-box;

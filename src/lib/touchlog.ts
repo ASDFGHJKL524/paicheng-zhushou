@@ -7,6 +7,43 @@
  */
 const KEY = 'tk-touch-log';
 const MAX = 6;
+let ring: TouchHit[] | null = null;
+let saveTimer: ReturnType<typeof setTimeout> | 0 = 0;
+
+function loadRing(): TouchHit[] {
+  if (ring) return ring;
+  try {
+    ring = JSON.parse(localStorage.getItem(KEY) ?? '[]') as TouchHit[];
+  } catch {
+    ring = [];
+  }
+  return ring;
+}
+
+function persistNow() {
+  if (!ring) return;
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+  }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(ring.slice(0, MAX)));
+  } catch {
+    // 诊断本身不许影响主流程
+  }
+}
+
+function schedulePersist() {
+  if (saveTimer) clearTimeout(saveTimer);
+  // 一次横滑/连点会产生一串 pointerdown：合并成一次写，不在每次按下都同步读改写 localStorage。
+  saveTimer = setTimeout(persistNow, 500);
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') persistNow();
+  });
+}
 
 export type TouchHit = { at: number; tag: string; cls: string; x: number; y: number };
 
@@ -20,24 +57,30 @@ export function logTouch(e: PointerEvent): void {
   try {
     const { tag, cls } = describe(e.target as Element | null);
     const hit: TouchHit = { at: Date.now(), tag, cls, x: Math.round(e.clientX), y: Math.round(e.clientY) };
-    const ring: TouchHit[] = JSON.parse(localStorage.getItem(KEY) ?? '[]');
-    ring.unshift(hit);
-    localStorage.setItem(KEY, JSON.stringify(ring.slice(0, MAX)));
+    const list = loadRing();
+    list.unshift(hit);
+    ring = list.slice(0, MAX);
+    schedulePersist();
   } catch {
     // 诊断本身不许影响主流程
   }
 }
 
 export function readTouchLog(): TouchHit[] {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]') as TouchHit[];
-  } catch {
-    return [];
-  }
+  const list = loadRing();
+  // 诊断页打开时立刻落盘，避免还有 500ms 合并窗口没写到 localStorage。
+  if (saveTimer) persistNow();
+  return list;
 }
 
 export function clearTouchLog(): void {
+  ring = [];
+  if (saveTimer) {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+  }
   try {
+    ring = [];
     localStorage.removeItem(KEY);
   } catch {
     // 忽略

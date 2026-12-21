@@ -16,8 +16,8 @@
         <!-- Bars take the page colour, so the header never sits under a
              differently coloured strip. Window insets still keep content clear
              of the status bar on targetSdk 34. -->
-        <item name="android:statusBarColor">#FAFAF8</item>
-        <item name="android:navigationBarColor">#FAFAF8</item>
+        <item name="android:statusBarColor">#f2f5f9</item>
+        <item name="android:navigationBarColor">#f2f5f9</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
     </style>

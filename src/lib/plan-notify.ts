@@ -71,7 +71,8 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
   if (iso !== todayIso) return [];
 
   const upcoming = tasks
-    .filter((t) => !t.done && t.startMin - leadMin > nowMin)
+    // 已经在计时的任务不再提醒到点：人都开始干了，再弹"现在开始"只会打断。
+    .filter((t) => !t.done && t.timerStartedAt == null && t.startMin - leadMin > nowMin)
     .sort((a, b) => a.startMin - b.startMin)
     .slice(0, MAX_BATCH);
 

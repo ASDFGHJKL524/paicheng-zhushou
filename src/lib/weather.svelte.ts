@@ -10,10 +10,11 @@
  *      never disagree.
  */
 
-export type HourWeather = { hour: number; temp: number; precip: number };
+/** `code` 是 WMO 天气码（0 晴、3 阴、61 小雨、71 雪…）；老缓存没有它，按 -1 处理。 */
+export type HourWeather = { hour: number; temp: number; precip: number; code?: number };
 export type DayWeather = { date: string; city: string; hourly: HourWeather[]; temp?: number };
 
-const CACHE_KEY = 'tk.weather.v2';
+const CACHE_KEY = 'tk.weather.v3';
 const PLACE_KEY = 'tk.place.v2';
 
 /** ~2 km: inside this radius the city name and the readings are the same place. */
@@ -56,6 +57,14 @@ export function readPlace(): Place | null {
   } catch {
     return null;
   }
+}
+
+/** 同步读取某天已缓存的天气；不定位、不请求网络，供边缘预览先把目标页头画对。 */
+export function cachedWeatherFor(iso: string): DayWeather | null {
+  const known = readPlace();
+  if (!known?.name) return null;
+  const hit = readCache()[keyOf(iso, known)];
+  return hit?.hourly?.length ? hit : null;
 }
 
 function writePlace(place: Place) {
@@ -156,6 +165,7 @@ type OpenMeteo = {
     time?: string[];
     temperature_2m?: (number | null)[];
     precipitation?: (number | null)[];
+    weather_code?: (number | null)[];
   };
 };
 
@@ -259,7 +269,7 @@ async function loadWeather(
   try {
     payload = await getJson<OpenMeteo>(
       `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}` +
-        '&hourly=temperature_2m,precipitation&timezone=auto&forecast_days=7',
+        '&hourly=temperature_2m,precipitation,weather_code&timezone=auto&forecast_days=7',
       9000,
     );
   } catch (err) {
@@ -272,6 +282,7 @@ async function loadWeather(
   const times = payload.hourly?.time ?? [];
   const temps = payload.hourly?.temperature_2m ?? [];
   const precs = payload.hourly?.precipitation ?? [];
+  const codes = payload.hourly?.weather_code ?? [];
   const byDate = new Map<string, HourWeather[]>();
 
   for (let i = 0; i < times.length; i++) {
@@ -280,7 +291,12 @@ async function loadWeather(
     const temp = temps[i];
     if (!date || Number.isNaN(hour) || temp === null || temp === undefined) continue;
     const list = byDate.get(date) ?? [];
-    list.push({ hour, temp: Math.round(temp), precip: precs[i] ?? 0 });
+    list.push({
+      hour,
+      temp: Math.round(temp),
+      precip: precs[i] ?? 0,
+      code: codes[i] ?? -1,
+    });
     byDate.set(date, list);
   }
 
@@ -326,4 +342,17 @@ export function tempAt(hourly: HourWeather[], hour: number): number | null {
   let best = hourly[0];
   for (const h of hourly) if (Math.abs(h.hour - hour) < Math.abs(best.hour - hour)) best = h;
   return best.temp ?? null;
+}
+
+/**
+ * 取某个整点的读数：有正点就用正点（今天 21:40 仍看 21:00 这一格，不提前拿
+ * 22:00 的预报），缺正点才退到最近的一格。页头和左侧刻度共用这一条规则。
+ */
+export function readingAt(hourly: HourWeather[], hour: number): HourWeather | null {
+  if (!hourly.length) return null;
+  const exact = hourly.find((h) => h.hour === hour);
+  if (exact) return exact;
+  let best = hourly[0];
+  for (const h of hourly) if (Math.abs(h.hour - hour) < Math.abs(best.hour - hour)) best = h;
+  return best;
 }

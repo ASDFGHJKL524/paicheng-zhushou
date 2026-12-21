@@ -10,5 +10,8 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte"]
+  "include": ["src/**/*.ts", "src/**/*.svelte"],
+  // 单测由 `node --experimental-strip-types --test` 直接跑（需要 .ts 扩展名和 node: 内建模块），
+  // 那两件事和 Vite 的编译设置冲突，所以测试目录不进应用的类型检查。
+  "exclude": ["src/lib/__tests__"]
 }
